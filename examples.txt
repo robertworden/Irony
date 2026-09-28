@@ -1,0 +1,154 @@
+metadata // metadata, defining valid data
+//
+superType  // pairs of node type and node subtype
+fact act
+fact state
+fact thing
+fact conj 
+thing animal
+animal person
+thing tool
+thing food
+thing property
+thing status
+//
+nodeTypeSlots  // what slots are allowed on what node types (with inheritance)
+fact()
+conj(conjType)
+act(actType time mood neg)
+thing(thingType size)
+property(propertyType)
+tool()
+person(gender id number demeanour)
+food(foodType)
+rule()
+premise()
+lang()
+phon()
+sound(sou new)
+feeling(feel)
+status(statusValue)
+//
+slotVals  // what values (upper case) are allowed for what slots (lower case)
+time(PAST PRESENT FUTURE)
+mood(DO CAN SHOULD)
+neg(DEF NOT)
+size(BIG SMALL)
+conjType(AND OR)
+thingType(STICK STONE FIRE FANCYCAR)
+propertyType(TASTY YUK)
+foodType(SPINACH EGG BREAD)
+anim(THING PERSON ANIMAL)
+number(SINGLE PLURAL)
+gender(MALE FEMALE)
+id(JOE FRED ANNA ME PARENT MUM DAD MM NN BOSS SH SH1 SH2)
+actType(THINK KNOW WANT PLAN SLEEP CARRY SHARPEN HAVE HAVENOT FIND GIVE GESTURE GAZE SEE SAY HEAR OFFER GIVE FEEL GREET IGNORE ISPRESENT HELP LIKE)
+new(NEW OLD)
+statusValue(HIGH MEDIUM LOW)
+demeanour(SAD HAPPY POLITE RUDE ANGRY CALM PLEASED)
+//
+//
+scenario name <using a name or pronoun> type <reference>   // Shows how to use a pronoun only when it has the intended referent.
+//
+person JOE T=-1 // Joe is the most recent person in the CG; he is present and highly visible.
+person FRED T=-5 // Fred is even less recent because he is not present, but is in their recent history.
+// World rules
+rule common [premise [person JOE]] [person JOE MALE SINGLE] P=0.9 // Shared knowledge about Joe
+rule common [premise [person FRED]] [person FRED MALE SINGLE] P=0.9 // Shared knowledge about Fred
+//
+lang ['joe'|person JOE] // a proper name; 'joe' denotes the person JOE
+lang ['fred'|person FRED] // a proper name; 'joe' denotes the person JOE
+lang ['he'|person MALE SINGLE] // 'he' denotes a single male person
+//
+dialog name <fred> type <reference>  // some random description of dialog
+MM say 'person FRED'
+NN hear
+//
+dialog name <joe> type <reference>  // some other description of dialog
+MM say 'person JOE'
+NN hear
+//======================================================================================================================================
+//
+scenario name <irony 3> type <irony>   // three person-model of irony
+//
+act THINK [person FRED] [act HAVE [food SPINACH] [property TASTY]] T=0 // FRED has said he thinks spinach is tasty
+person FRED T=-2 // FRED is present in the CG
+act THINK [person MM] [act HAVENOT [food SPINACH] [property TASTY]] T=-6 // The act has to be somewhere in CG for M to express it
+//
+// World rules
+//
+// Language rules
+lang ['sure'|  conj AND [act THINK [person id:P] [act HAVE [thing X] [property Y]]] [act THINK [person MM] [act HAVENOT [thing X] [property Y]] ]] // 'sure' means the speaker disagrees with some person about some property of a thing
+//
+dialog name <ironic> type <irony>  // the 'sure' comment
+MM say 'conj AND [act THINK [person FRED] [act HAVE [food SPINACH] [property TASTY]]] [act THINK [person MM] [act HAVENOT [food SPINACH] [property TASTY]]]' // the intended meaning; fred thinks spinach is tasty, and MM disagrees
+NN hear
+//
+//======================================================================================================================================
+//
+scenario name <irony 4 person> type <irony>   // four person-model of irony
+//
+act THINK [person FRED] [act HAVE [food SPINACH] [property TASTY]] T=0 // FRED has recently said he thinks spinach is tasty
+person FRED T=-2 // FRED is present in the CG
+person BOSS T=-3 // the boss is present
+act THINK [person MM] [act HAVENOT [food SPINACH] [property TASTY]] T=-6 // The fact of M's not liking spinach has to be somewhere in CG for M to express it
+//
+// World rules
+// if a person thinks spinach is tasty, the boss thinks that person has low status
+rule common [premise [act THINK [person id:P] [act HAVE [food SPINACH] [property TASTY]]]]  [act THINK [person BOSS] [act HAVE [person id:P] [status LOW]]] P=0.8 // low status rule
+// if a person thinks spinach is not tasty, the boss thinks that person has high status
+rule common [premise [act THINK [person id:P] [act HAVENOT [food SPINACH] [property TASTY]]]]  [act THINK [person BOSS] [act HAVE [person id:P] [status HIGH]]] P=0.9 // High status rule
+//
+// Language rules
+lang ['sure'|  conj AND [act THINK [person id:P] [act HAVE [thing X] [property Y]]] [act THINK [person MM] [act HAVENOT [thing X] [property Y]] ]] // 'sure' means the speaker disagrees with some person about some property of a thing
+//
+dialog name <ironic for boss> type <irony>  // the 'sure' comment, for the benefit of the boss
+MM say 'conj AND [act THINK [person FRED] [act HAVE [food SPINACH] [property TASTY]]] [act THINK [person MM] [act HAVENOT [food SPINACH] [property TASTY]]]' // the intended meaning; fred thinks spinach is tasty, and MM disagrees
+NN hear
+//
+//======================================================================================================================================
+//
+scenario name <irony shadow> type <irony>   // four person-model of irony with two shadow audiences
+//
+person FRED T=-3 // Fred is  less recent 
+act HAVE [person FRED]  [thing FANCYCAR]  T=-4  //
+act LIKE [person MM]  [person SH1] T=-6 //,
+//
+// World rules
+// shadow audience 1 thinks fancy cars are low status
+rule common [premise [act HAVE [person id:P]  [thing FANCYCAR]]]  [act THINK [person SH1] [act HAVE [person id:P] [status LOW]]]  P=0.8 //
+// shadow audience 2 thinks fancy cars are high status
+rule common [premise [act HAVE [person id:P]  [thing FANCYCAR]]]  [act THINK [person SH2] [act HAVE [person id:P] [status HIGH]]]  P=0.8 //
+// shadow audience 1 requires allegiance
+rule common [premise [act LIKE [person id:P]  [person SH1]]]  [act THINK [person SH1] [act HAVE [person id:P] [status HIGH]]]  P=0.8 //
+// shadow audience 2 requires allegiance
+rule common [premise [act LIKE [person id:P]  [person SH2]]]  [act THINK [person SH2] [act HAVE [person id:P] [status HIGH]]]  P=0.8 //
+//
+// Language rules
+lang ['great'|  conj AND [act HAVE [person id:P]  [thing FANCYCAR]] [act LIKE [person MM]  [person SH1]] ] // 'great' means...
+//
+dialog name <ironic car> type <irony>  // the 'great' comment
+MM say 'conj AND [act HAVE [person FRED]  [thing FANCYCAR]] [act LIKE [person MM]  [person SH1]]' // the 2 intended meanings; Fred is showing off, and I don't like showing off
+NN hear
+//
+//======================================================================================================================================
+//
+scenario name <greeting> type <hello> // simplest example of shadow audience
+// common ground facts (from recent history)
+act GREET [person MM]  [person NN] T=-4 //
+act LIKE [person MM]  [person SH1] T=-4 //
+//
+// world rules
+// to greet someone is high status in the eyes of SH1
+rule common [premise [act GREET [person id:P] [person id:Q] ] ] [act THINK [person SH1] [act HAVE [person id:P] [status HIGH]]]  P=0.8 //
+//
+// language rules; to say hello is to greet someone, and to express your loyalty to a shadow audience
+lang ['hello' | conj AND [act GREET [person id:P]  [person id:Q]] [act LIKE [person id:P]  [person SH1]] ] //
+//
+dialog name <greet1> type <hello1> // MM says hello
+MM say 'conj AND [act GREET [person MM]  [person NN]] [act LIKE [person MM]  [person SH1]] ' //
+NN hear
+//
+
+
+
